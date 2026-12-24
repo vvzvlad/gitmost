@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Generic OpenID Connect single sign-on (Authorization Code with PKCE), configured by the new
+  `OIDC_ENABLED`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_DISPLAY_NAME`,
+  `OIDC_SCOPES`, `OIDC_CLIENT_AUTH_METHOD`, `OIDC_ALLOW_SIGNUP`, `OIDC_REQUIRE_VERIFIED_EMAIL`, `OIDC_GROUPS_CLAIM`,
+  `OIDC_ADMIN_GROUP`, `OIDC_MEMBER_GROUP` and `OIDC_DISABLE_PASSWORD_LOGIN` variables. The login
+  page shows a "Sign in with ..." button; `OIDC_DISABLE_PASSWORD_LOGIN` hides the password form and
+  sets `enforce_sso`. No migration. See the README section "Single sign-on (OIDC)".
+
+### Added
+
 - MCP page results (`getPage`, `createPage`, `getPageContext`, `search`, `listPages`) include
   `url`, a working link to the page, so an agent can hand it to a person as is.
 - Metric `git_sync_cycle_duration_seconds{result}`: how long each git sync cycle takes, ok or failed.

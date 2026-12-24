@@ -6,6 +6,8 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { OIDC_PROVIDER_SYNC } from '../../oidc/oidc.constants';
 import { LicenseCheckService } from '../../../integrations/environment/license-check.service';
 import { UserSessionRepo } from '@docmost/db/repos/session/user-session.repo';
 import { CreateWorkspaceDto } from '../dto/create-workspace.dto';
@@ -83,6 +85,7 @@ export class WorkspaceService {
     // #686: evict a deleted user's per-user external-MCP toolset cache.
     private readonly mcpClients: McpClientsService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly moduleRef?: ModuleRef,
   ) {}
 
   async findById(workspaceId: string) {
@@ -99,6 +102,13 @@ export class WorkspaceService {
   }
 
   async getWorkspacePublicData(workspaceId: string) {
+    // Makes sure the OIDC provider row exists (fresh instance) before it is listed.
+    await this.moduleRef
+      ?.get<{ syncForPublicPage(id: string): Promise<void> }>(OIDC_PROVIDER_SYNC, {
+        strict: false,
+      })
+      .syncForPublicPage(workspaceId);
+
     const workspace = await this.db
       .selectFrom('workspaces')
       .select([

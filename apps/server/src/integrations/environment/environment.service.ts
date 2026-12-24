@@ -456,6 +456,73 @@ export class EnvironmentService {
 
   // --- git-sync ----------------------------------------------------------------
 
+  // --- Generic OIDC login (see core/oidc) ---
+
+  isOidcEnabled(): boolean {
+    return this.getBooleanEnv('OIDC_ENABLED', false);
+  }
+
+  getOidcIssuer(): string {
+    return (this.configService.get<string>('OIDC_ISSUER') ?? '').trim();
+  }
+
+  getOidcClientId(): string {
+    return (this.configService.get<string>('OIDC_CLIENT_ID') ?? '').trim();
+  }
+
+  getOidcClientSecret(): string {
+    return this.configService.get<string>('OIDC_CLIENT_SECRET') ?? '';
+  }
+
+  getOidcDisplayName(): string {
+    return (this.configService.get<string>('OIDC_DISPLAY_NAME') ?? '').trim() || 'SSO';
+  }
+
+  /** `post` = client_secret_post (openid-client's default), `basic` = client_secret_basic. */
+  getOidcClientAuthMethod(): 'post' | 'basic' {
+    const raw = (this.configService.get<string>('OIDC_CLIENT_AUTH_METHOD') ?? '')
+      .trim()
+      .toLowerCase();
+    return raw === 'basic' ? 'basic' : 'post';
+  }
+
+  getOidcScopes(): string {
+    const scopes = (this.configService.get<string>('OIDC_SCOPES') ?? '').trim();
+    return scopes || 'openid email profile';
+  }
+
+  isOidcSignupAllowed(): boolean {
+    return this.getBooleanEnv('OIDC_ALLOW_SIGNUP', false);
+  }
+
+  /** Link a user by e-mail only when the IdP reports it as verified (default true). */
+  isOidcVerifiedEmailRequired(): boolean {
+    return this.getBooleanEnv('OIDC_REQUIRE_VERIFIED_EMAIL', true);
+  }
+
+  getOidcGroupsClaim(): string {
+    return (this.configService.get<string>('OIDC_GROUPS_CLAIM') ?? '').trim();
+  }
+
+  getOidcAdminGroup(): string {
+    return (this.configService.get<string>('OIDC_ADMIN_GROUP') ?? '').trim();
+  }
+
+  getOidcMemberGroup(): string {
+    return (this.configService.get<string>('OIDC_MEMBER_GROUP') ?? '').trim();
+  }
+
+  /** Blocks password login by setting `enforce_sso` on the workspace. */
+  isOidcPasswordLoginDisabled(): boolean {
+    return this.getBooleanEnv('OIDC_DISABLE_PASSWORD_LOGIN', false);
+  }
+
+  private getBooleanEnv(key: string, def: boolean): boolean {
+    const raw = this.configService.get<string>(key);
+    if (raw === undefined || raw === null || raw === '') return def;
+    return String(raw).toLowerCase() === 'true';
+  }
+
   /** Global master switch for the git-sync control plane (default false). */
   isGitSyncEnabled(): boolean {
     return (

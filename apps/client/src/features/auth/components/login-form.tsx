@@ -11,16 +11,23 @@ import {
   Box,
   Anchor,
   Group,
+  Alert,
+  Divider,
 } from "@mantine/core";
 import classes from "./auth.module.css";
 import { useRedirectIfAuthenticated } from "@/features/auth/hooks/use-redirect-if-authenticated.ts";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import APP_ROUTE from "@/lib/app-route.ts";
 import { useTranslation } from "react-i18next";
 import { useWorkspacePublicDataQuery } from "@/features/workspace/queries/workspace-query.ts";
 import { Error404 } from "@/components/ui/error-404.tsx";
 import React from "react";
 import { AuthLayout } from "./auth-layout.tsx";
+import {
+  findOidcProvider,
+  OIDC_ERROR_PARAM,
+  oidcErrorMessage,
+} from "@/features/auth/oidc-login.ts";
 
 const formSchema = z.object({
   email: z
@@ -32,13 +39,19 @@ type FormValues = z.infer<typeof formSchema>;
 
 export function LoginForm() {
   const { t } = useTranslation();
-  const { signIn, isLoading } = useAuth();
+  const { signIn, ssoSignIn, isLoading } = useAuth();
+  const [searchParams] = useSearchParams();
   useRedirectIfAuthenticated();
   const {
+    data: workspace,
     isLoading: isDataLoading,
     isError,
     error,
   } = useWorkspacePublicDataQuery();
+  const oidcProvider = findOidcProvider(workspace?.authProviders);
+  // With enforced SSO the server refuses password logins, so the form is hidden.
+  const showPasswordForm = !(workspace?.enforceSso && oidcProvider);
+  const ssoError = oidcErrorMessage(searchParams.get(OIDC_ERROR_PARAM), t);
 
   const form = useForm<FormValues>({
     validate: zod4Resolver(formSchema),
@@ -75,7 +88,16 @@ export function LoginForm() {
             {t("Login")}
           </Title>
 
-          <form onSubmit={form.onSubmit(onSubmit, handleValidationFailure)}>
+          {ssoError && (
+            <Alert color="red" mb="md" role="alert">
+              {ssoError}
+            </Alert>
+          )}
+
+          <form
+            hidden={!showPasswordForm}
+            onSubmit={form.onSubmit(onSubmit, handleValidationFailure)}
+          >
             <TextInput
               id="email"
               type="email"
@@ -118,6 +140,20 @@ export function LoginForm() {
               {t("Sign In")}
             </Button>
           </form>
+
+          {oidcProvider && (
+            <>
+              {showPasswordForm && <Divider my="md" />}
+              <Button
+                variant="default"
+                fullWidth
+                loading={isLoading}
+                onClick={() => ssoSignIn()}
+              >
+                {t("Sign in with {{name}}", { name: oidcProvider.name })}
+              </Button>
+            </>
+          )}
         </Box>
       </Container>
     </AuthLayout>
