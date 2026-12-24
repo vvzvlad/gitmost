@@ -1558,5 +1558,16 @@
   "{{count}} icons (limited mode)_other": "{{count}} icons (limited mode)",
   "{{count}} icons_one": "1 icon",
   "{{count}} icons_other": "{{count}} icons",
-  "Search is unavailable on this share because it publishes only saved versions.": "Search is unavailable on this share because it publishes only saved versions."
+  "Search is unavailable on this share because it publishes only saved versions.": "Search is unavailable on this share because it publishes only saved versions.",
+  "Sign in with {{name}}": "Sign in with {{name}}",
+  "Single sign-on is not enabled on this server.": "Single sign-on is not enabled on this server.",
+  "The identity provider reported an error or could not be reached.": "The identity provider reported an error or could not be reached.",
+  "The sign-in request expired or did not match. Please try again.": "The sign-in request expired or did not match. Please try again.",
+  "The identity provider did not share an email address with the app.": "The identity provider did not share an email address with the app.",
+  "The email address is not verified at the identity provider.": "The email address is not verified at the identity provider.",
+  "No account exists for this identity and automatic sign-up is disabled. Ask an administrator for access.": "No account exists for this identity and automatic sign-up is disabled. Ask an administrator for access.",
+  "This account is deactivated.": "This account is deactivated.",
+  "This account is already linked to a different identity at the provider.": "This account is already linked to a different identity at the provider.",
+  "The sign-in could not be completed.": "The sign-in could not be completed.",
+  "The email domain is not approved for this workspace.": "The email domain is not approved for this workspace."
 }

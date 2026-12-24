@@ -127,6 +127,13 @@ export interface IPublicWorkspace {
   logo: string;
   hostname: string;
   enforceSso: boolean;
+  authProviders?: IAuthProvider[];
+}
+
+export interface IAuthProvider {
+  id: string;
+  name: string;
+  type: string;
 }
 
 export interface IVersion {

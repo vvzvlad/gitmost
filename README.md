@@ -27,7 +27,8 @@ The goal of the fork is a **100% open, AGPL-only build with no Enterprise-Editio
   entitlement/feature-flag wall.
 - **No upsell.** There are no "buy a license" / "upgrade to Enterprise" banners, trial nags, or
   locked-feature placeholders anywhere in the UI.
-- Authentication is plain email + password (no SSO/LDAP/cloud/billing flows).
+- Authentication is email + password by default, with optional generic OIDC single sign-on (see
+  [Single sign-on (OIDC)](#single-sign-on-oidc)); no LDAP/cloud/billing flows.
 
 ## What's different from Docmost
 
@@ -181,6 +182,89 @@ sides changed, git's version wins and the wiki's text stays in page history.
 The repositories live in `GIT_SYNC_DATA_DIR` (default `<DATA_DIR or ./data>/git-sync`, relative
 to the server's working directory). In Docker that default is outside the `/app/data/storage`
 volume, so point `GIT_SYNC_DATA_DIR` at a persistent volume — the spaces' git history lives there.
+
+### Single sign-on (OIDC)
+
+Gitmost can sign users in through any OpenID Connect provider (Authorization Code flow with PKCE).
+It is off unless `OIDC_ENABLED=true`. One provider per instance, configured by environment
+variables:
+
+```bash
+OIDC_ENABLED=true
+OIDC_ISSUER=https://idp.example.com/application/o/gitmost/   # discovery: <issuer>/.well-known/openid-configuration
+OIDC_CLIENT_ID=gitmost
+OIDC_CLIENT_SECRET=...                                       # stays in the environment, never stored in the database
+# OIDC_DISPLAY_NAME=Example SSO       # label of the "Sign in with ..." button (default: SSO)
+# OIDC_SCOPES=openid email profile    # default
+# OIDC_CLIENT_AUTH_METHOD=post        # how the secret reaches the token endpoint: post (default) or basic
+# OIDC_ALLOW_SIGNUP=false             # create accounts for unknown users (role: workspace default, or by group)
+# OIDC_REQUIRE_VERIFIED_EMAIL=true    # link/create by e-mail only if the IdP reports email_verified (keep true)
+# OIDC_GROUPS_CLAIM=groups            # optional: claim with the user's groups
+# OIDC_ADMIN_GROUP=wiki-admins        # group -> admin role
+# OIDC_MEMBER_GROUP=wiki-users        # group -> member role
+# OIDC_DISABLE_PASSWORD_LOGIN=false   # hide the password form and refuse password logins
+```
+
+Register this redirect URI at the provider (exact match, built from `APP_URL`):
+`https://wiki.example.com/api/sso/oidc/callback`. Make sure the provider releases the `email`
+claim (and `email_verified`); for group mapping also the claim named in `OIDC_GROUPS_CLAIM`.
+The client secret is sent in the request body (`client_secret_post`, the openid-client default);
+set `OIDC_CLIENT_AUTH_METHOD=basic` for a provider that only accepts `client_secret_basic`. The
+provider's discovery document is cached for ten minutes; if a refresh fails, the last good
+configuration keeps being used.
+
+How a user is found on sign-in, in this order:
+
+1. The identity (provider, `sub`) is already linked to an account.
+2. An account with the same e-mail address (case-insensitive) exists. It is linked, but only if the
+   provider reports the address as verified. An account linked to a different `sub` is refused.
+   An owner account is only ever linked by a verified e-mail address.
+3. With `OIDC_ALLOW_SIGNUP=true` a new account is created: role from the group mapping if the user
+   is in a mapped group, otherwise the workspace's default role (never owner).
+4. Otherwise the sign-in is refused and the login page shows the reason.
+
+For steps 2 and 3 the workspace's e-mail domain allow-list (if set) applies; other domains are
+refused. Deactivated and deleted users are always refused.
+
+**Warning:** `OIDC_REQUIRE_VERIFIED_EMAIL=false` is dangerous. Anyone who can register an
+unverified e-mail address at the provider could take over the local account with that address
+(owners excepted). Keep it `true` unless the provider itself guarantees verified addresses.
+
+With `OIDC_GROUPS_CLAIM` plus `OIDC_ADMIN_GROUP` and/or `OIDC_MEMBER_GROUP`, the role is set from
+the groups at every sign-in (admin group wins over member group); users in neither group keep their
+role. Losing the admin group demotes a user to member only if `OIDC_MEMBER_GROUP` is set and the
+user is in that group; otherwise the role stays as it is. Owners are
+never changed, so the workspace always keeps its owner(s).
+
+An SSO sign-in skips the application's own multi-factor authentication; second factors are the
+identity provider's job.
+
+`OIDC_DISABLE_PASSWORD_LOGIN=true` sets `enforce_sso` on the workspace: password login, password
+reset requests, e-mail change and invitation acceptance are refused. It does not cover the `/git`
+host (HTTP Basic with the account password), API keys or `/mcp`. Accounts created by SSO have no
+password they know, so they cannot use `/git`. The variable only ever switches `enforce_sso` on; a
+value an admin set in the workspace settings is not overridden when the variable is unset or
+`false`, and `enforce_sso` is only switched off again if this variable had switched it on.
+
+Break-glass if the provider is unreachable or misconfigured and nobody can sign in: set
+`OIDC_DISABLE_PASSWORD_LOGIN=false` (or `OIDC_ENABLED=false`, which also disables the provider and
+releases `enforce_sso`) and restart the server.
+
+The provider row in `auth_providers` is created and updated at startup and, on a fresh instance,
+when the login page first asks for the workspace data (single-workspace setups). Failures are
+logged with the reason; the login page shows a short message and the server log has the details.
+
+#### Provider notes
+
+- The redirect URI registered at the provider must be exactly `<APP_URL>/api/sso/oidc/callback`.
+- The `authorization_code` grant type must be allowed for the client.
+- `OIDC_ISSUER` must equal the `issuer` of the discovery document character for character; some
+  providers include a trailing slash.
+- Some providers (for example authentik) send `email_verified: false` by default. Either add a
+  claim mapping that reports the real state, or consciously set `OIDC_REQUIRE_VERIFIED_EMAIL=false`
+  (see the warning above).
+- A groups claim often needs its own scope or claim mapping at the provider; add that scope to
+  `OIDC_SCOPES` as well as setting `OIDC_GROUPS_CLAIM`.
 
 ### Reverse proxy: SSE streaming paths
 

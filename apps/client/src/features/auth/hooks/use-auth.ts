@@ -72,6 +72,18 @@ export default function useAuth() {
     }
   };
 
+  // Starts the OIDC login: a full-page navigation to the server, which sets the
+  // session cookie on its way back. The previous user's local caches are purged
+  // first, exactly as handleSignIn does, since the page reload keeps them.
+  const handleSsoSignIn = async () => {
+    setCurrentUser(RESET);
+    clearPersistedTreeCaches({ freezeWrites: false });
+    await purgePageYdocDatabases();
+
+    const params = new URLSearchParams({ redirect: getPostLoginRedirect() });
+    window.location.assign(`/api/sso/oidc/login?${params.toString()}`);
+  };
+
   const handleInvitationSignUp = async (data: IAcceptInvite) => {
     setIsLoading(true);
 
@@ -199,6 +211,7 @@ export default function useAuth() {
 
   return {
     signIn: handleSignIn,
+    ssoSignIn: handleSsoSignIn,
     invitationSignup: handleInvitationSignUp,
     setupWorkspace: handleSetupWorkspace,
     forgotPassword: handleForgotPassword,

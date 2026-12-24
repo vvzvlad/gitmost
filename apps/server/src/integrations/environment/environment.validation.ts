@@ -182,6 +182,78 @@ export class EnvironmentVariables {
   @IsString()
   GIT_SYNC_SERVICE_USER_ID: string;
 
+  // --- Generic OIDC login (see core/oidc) ---
+
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  @IsString()
+  OIDC_ENABLED: string;
+
+  // Issuer, client id and client secret are required once OIDC is enabled; the
+  // server refuses to boot rather than render a login button that cannot work.
+  @ValidateIf((obj) => obj.OIDC_ENABLED === 'true')
+  @IsUrl(
+    { protocols: ['http', 'https'], require_tld: false },
+    { message: 'OIDC_ISSUER must be a valid http(s) URL when OIDC_ENABLED=true' },
+  )
+  OIDC_ISSUER: string;
+
+  @ValidateIf((obj) => obj.OIDC_ENABLED === 'true')
+  @IsNotEmpty({ message: 'OIDC_CLIENT_ID is required when OIDC_ENABLED=true' })
+  @IsString()
+  OIDC_CLIENT_ID: string;
+
+  @ValidateIf((obj) => obj.OIDC_ENABLED === 'true')
+  @IsNotEmpty({ message: 'OIDC_CLIENT_SECRET is required when OIDC_ENABLED=true' })
+  @IsString()
+  OIDC_CLIENT_SECRET: string;
+
+  @IsOptional()
+  @IsString()
+  OIDC_DISPLAY_NAME: string;
+
+  // How the client secret is sent to the token endpoint. Unset keeps the
+  // openid-client default (client_secret_post).
+  @IsOptional()
+  @IsIn(['post', 'basic'])
+  @IsString()
+  OIDC_CLIENT_AUTH_METHOD: string;
+
+  @IsOptional()
+  @IsString()
+  OIDC_SCOPES: string;
+
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  @IsString()
+  OIDC_ALLOW_SIGNUP: string;
+
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  @IsString()
+  OIDC_REQUIRE_VERIFIED_EMAIL: string;
+
+  // Group names only mean something when a groups claim is configured.
+  @ValidateIf((obj) => !!(obj.OIDC_ADMIN_GROUP || obj.OIDC_MEMBER_GROUP))
+  @IsNotEmpty({
+    message: 'OIDC_GROUPS_CLAIM is required when OIDC_ADMIN_GROUP or OIDC_MEMBER_GROUP is set',
+  })
+  @IsString()
+  OIDC_GROUPS_CLAIM: string;
+
+  @IsOptional()
+  @IsString()
+  OIDC_ADMIN_GROUP: string;
+
+  @IsOptional()
+  @IsString()
+  OIDC_MEMBER_GROUP: string;
+
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  @IsString()
+  OIDC_DISABLE_PASSWORD_LOGIN: string;
+
   // --- Blob sandbox (in-RAM ephemeral blob transfer; see SandboxModule) ---
 
   @IsOptional()
